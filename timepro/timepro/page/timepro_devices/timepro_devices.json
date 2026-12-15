@@ -1,0 +1,13 @@
+{
+ "doctype": "Page",
+ "module": "Timepro",
+ "name": "timepro-devices",
+ "page_name": "timepro-devices",
+ "roles": [
+  {"role": "System Manager"},
+  {"role": "HR Manager"},
+  {"role": "HR User"}
+ ],
+ "standard": "Yes",
+ "title": "Timepro Devices"
+}

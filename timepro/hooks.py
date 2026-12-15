@@ -149,23 +149,15 @@ app_license = "mit"
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"timepro.tasks.all"
-# 	],
-# 	"daily": [
-# 		"timepro.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"timepro.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"timepro.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"timepro.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+	"hourly": [
+		"timepro.tasks.process_punch_logs"
+	],
+	"daily": [
+		"timepro.tasks.purge_old_logs",
+		"timepro.tasks.mark_offline_devices",
+	],
+}
 
 # Testing
 # -------

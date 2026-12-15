@@ -1,0 +1,76 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-11-29 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_break_1",
+  "auto_register_devices",
+  "shared_secret",
+  "column_break_1",
+  "create_employee_checkins",
+  "log_retention_days"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_break_1",
+   "fieldtype": "Section Break",
+   "label": "ADMS Endpoint"
+  },
+  {
+   "default": "1",
+   "description": "Automatically create a Biometric Device record when an unknown serial number contacts the server",
+   "fieldname": "auto_register_devices",
+   "fieldtype": "Check",
+   "label": "Auto Register Devices"
+  },
+  {
+   "description": "If set, every device request must include token=&lt;secret&gt; in the query string. Point devices at /iclock/cdata?token=&lt;secret&gt; (add via nginx).",
+   "fieldname": "shared_secret",
+   "fieldtype": "Password",
+   "label": "Shared Secret"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "description": "Convert ADMS Punch Logs into HRMS Employee Checkin records (matched on Employee.attendance_device_id)",
+   "fieldname": "create_employee_checkins",
+   "fieldtype": "Check",
+   "label": "Create Employee Checkins"
+  },
+  {
+   "default": "90",
+   "description": "Processed ADMS Punch Logs older than this are purged daily",
+   "fieldname": "log_retention_days",
+   "fieldtype": "Int",
+   "label": "Log Retention Days"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Timepro",
+ "name": "Timepro Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
