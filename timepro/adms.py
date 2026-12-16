@@ -18,7 +18,7 @@ buffer and resend, so handlers stay light and enqueue heavy work.
 import hashlib
 
 import frappe
-from frappe.utils import cint, now_datetime
+from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 from werkzeug.wrappers import Response
 
 
@@ -30,6 +30,26 @@ def _plain(text, status=200):
 
 def _settings():
 	return frappe.get_cached_doc("Timepro Settings")
+
+
+def _queue_time_sync(device):
+	"""Device RTC loses time on power cut (bad RTC battery) — re-sync on
+	reconnect and on punch-time drift. Sets system clock then writes RTC."""
+	pending = frappe.db.exists(
+		"Device Command",
+		{
+			"device": device,
+			"status": ("in", ("Queued", "Sent")),
+			"command": ("like", "Shell%"),
+		},
+	)
+	if pending:
+		return
+	stamp = add_to_date(now_datetime(), seconds=8).strftime("%Y-%m-%d %H:%M:%S")
+	for cmd in (f'Shell date -s "{stamp}"', "Shell hwclock -w"):
+		frappe.get_doc(
+			{"doctype": "Device Command", "device": device, "command": cmd}
+		).insert(ignore_permissions=True)
 
 
 def _check_token(sn):
@@ -317,6 +337,9 @@ def registry():
 	if not device:
 		return _plain("ERROR: unknown device\r\n")
 	_touch(sn, device, push_version=frappe.form_dict.get("pushver") or None)
+	# registry fires on every reconnect/power-on — re-sync the RTC, which
+	# loses its time whenever the device loses power.
+	_queue_time_sync(device)
 	frappe.db.commit()
 
 	if _dialect(device=device) == "3":
@@ -428,6 +451,14 @@ def _store_rtlog(device, sn, body):
 			}
 		).insert(ignore_permissions=True)
 		inserted += 1
+		# Clock-drift watchdog: a realtime punch arriving >2min off server
+		# time means the device clock is wrong — queue a time sync.
+		try:
+			drift = (now_datetime() - get_datetime(punch_time)).total_seconds()
+			if abs(drift) > 120:
+				_queue_time_sync(device)
+		except Exception:
+			pass
 	return inserted
 
 
