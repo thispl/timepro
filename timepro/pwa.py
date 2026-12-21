@@ -34,7 +34,7 @@ const SHELL = [
 	'/timepro/',
 	'/timepro/manifest.json',
 	'/assets/timepro/images/icon-192.png',
-	'/assets/timepro/images/timepro-mark.svg',
+	'/assets/timepro/images/timepro-mark.png',
 ];
 
 self.addEventListener('install', (e) => {

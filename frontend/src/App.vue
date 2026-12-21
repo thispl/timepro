@@ -51,7 +51,7 @@
 <script setup>
 import { reactive, ref, computed, watch, onMounted, onUnmounted } from 'vue'
 
-const markUrl = '/assets/timepro/images/timepro-mark.svg'
+const markUrl = '/assets/timepro/images/timepro-mark.png'
 
 // Time-dynamic sky: auto by system hour, toggle overrides for testing
 const ORDER = ['auto', 'dawn', 'day', 'dusk', 'night']

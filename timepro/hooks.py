@@ -1,6 +1,6 @@
 app_name = "timepro"
 app_title = "Timepro"
-app_logo_url = "/assets/timepro/images/timepro-logo.svg"
+app_logo_url = "/assets/timepro/images/timepro-logo.png"
 app_publisher = "TeamPro"
 app_description = "TimePro"
 app_email = "it@teamproit.com"
