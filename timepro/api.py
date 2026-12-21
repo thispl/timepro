@@ -1,7 +1,10 @@
 """Desk API for the Timepro Devices management page."""
 
 import frappe
-from frappe.utils import now_datetime, today
+from frappe.utils import get_datetime, now_datetime, today
+
+READ_ROLES = ("System Manager", "HR Manager", "HR User")
+ADMIN_ROLES = ("System Manager", "HR Manager")
 
 DEVICE_COMMANDS = {
 	"check": "CHECK",
@@ -85,3 +88,75 @@ def sync_time(device):
 	stamp = now_datetime().strftime("%Y-%m-%d %H:%M:%S")
 	queue_command(device, f'Shell date -s "{stamp}"')
 	return queue_command(device, "Shell hwclock -w")
+
+
+@frappe.whitelist()
+def dashboard_stats():
+	"""Home dashboard counters for the SPA."""
+	frappe.only_for(READ_ROLES)
+	devices = frappe.get_all("Biometric Device", fields=["name", "status", "last_seen"])
+	online = sum(
+		1
+		for d in devices
+		if d.last_seen and (now_datetime() - get_datetime(d.last_seen)).total_seconds() < 60
+	)
+	return {
+		"devices_total": len(devices),
+		"devices_online": online,
+		"devices_offline": len(devices) - online,
+		"punches_today": frappe.db.count("ADMS Punch Log", {"punch_time": (">=", today())}),
+		"unmapped_punches": frappe.db.count(
+			"ADMS Punch Log", {"processing_status": "Unmapped"}
+		),
+		"queued_commands": frappe.db.count("Device Command", {"status": "Queued"}),
+		"employees": frappe.db.count("Employee", {"status": "Active"}),
+		"present_today": frappe.db.count(
+			"Attendance", {"attendance_date": today(), "status": "Present"}
+		),
+		"absent_today": frappe.db.count(
+			"Attendance", {"attendance_date": today(), "status": "Absent"}
+		),
+		"on_leave_today": frappe.db.count(
+			"Attendance", {"attendance_date": today(), "status": "On Leave"}
+		),
+		"pending_leaves": frappe.db.count("Leave Application", {"status": "Open"}),
+	}
+
+
+@frappe.whitelist()
+def dashboard_charts(days=14):
+	"""Attendance-over-time + department headcount for the dashboard charts."""
+	frappe.only_for(READ_ROLES)
+	days = frappe.utils.cint(days) or 14
+	from_date = frappe.utils.add_days(today(), -(days - 1))
+
+	trend = frappe.db.sql(
+		"""
+		SELECT attendance_date AS day, COUNT(*) AS present
+		FROM `tabAttendance`
+		WHERE status = 'Present' AND attendance_date >= %s
+		GROUP BY attendance_date
+		ORDER BY attendance_date
+		""",
+		from_date,
+		as_dict=True,
+	)
+	by_day = {str(r.day): r.present for r in trend}
+	trend_rows = []
+	for i in range(days):
+		d = frappe.utils.add_days(from_date, i)
+		trend_rows.append({"day": str(d), "present": by_day.get(str(d), 0)})
+
+	depts = frappe.db.sql(
+		"""
+		SELECT COALESCE(NULLIF(department, ''), 'Unassigned') AS department,
+			COUNT(*) AS headcount
+		FROM `tabEmployee`
+		WHERE status = 'Active'
+		GROUP BY COALESCE(NULLIF(department, ''), 'Unassigned')
+		ORDER BY headcount DESC
+		""",
+		as_dict=True,
+	)
+
+	return {"trend": trend_rows, "departments": depts}

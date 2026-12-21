@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="icon" type="image/svg+xml" href="/assets/timepro/images/timepro-mark.svg" />
+	<link rel="manifest" href="/timepro/manifest.json" />
+	<meta name="theme-color" content="#0a1428" />
+	<meta name="mobile-web-app-capable" content="yes" />
+	<meta name="apple-mobile-web-app-capable" content="yes" />
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+	<meta name="apple-mobile-web-app-title" content="TimePro" />
+	<link rel="apple-touch-icon" href="/assets/timepro/images/apple-touch-icon.png" />
+		<title>TimePro</title>
+	<script>
+		(function () {
+			var p = localStorage.getItem('tp-theme') || 'auto';
+			var h = new Date().getHours();
+			var a = h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night';
+			document.documentElement.dataset.theme = p === 'auto' ? a : p;
+		})();
+	</script>
+	</head>
+	<body>
+		<script>
+			window.csrf_token = "{{ csrf_token }}";
+			window.site_name = "{{ site_name }}";
+		</script>
+		<div id="app"></div>
+		<script type="module" src="/src/main.js"></script>
+	</body>
+</html>

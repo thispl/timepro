@@ -14,6 +14,7 @@
   "log_key",
   "section_break_1",
   "processing_status",
+  "retry_count",
   "employee",
   "employee_checkin",
   "error_message"
@@ -80,6 +81,13 @@
    "options": "Pending\nProcessed\nUnmapped\nFailed"
   },
   {
+   "default": "0",
+   "fieldname": "retry_count",
+   "fieldtype": "Int",
+   "label": "Retries",
+   "read_only": 1
+  },
+  {
    "fieldname": "employee",
    "fieldtype": "Link",
    "label": "Employee",
@@ -102,7 +110,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-29 00:00:00.000000",
+ "modified": "2026-12-19 18:30:00.000000",
  "modified_by": "Administrator",
  "module": "Timepro",
  "name": "ADMS Punch Log",

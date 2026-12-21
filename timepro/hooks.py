@@ -1,9 +1,22 @@
 app_name = "timepro"
 app_title = "Timepro"
+app_logo_url = "/assets/timepro/images/timepro-logo.svg"
 app_publisher = "TeamPro"
 app_description = "TimePro"
 app_email = "it@teamproit.com"
 app_license = "mit"
+app_home = "/timepro"
+
+add_to_apps_screen = [
+	{
+		"name": app_name,
+		"logo": app_logo_url,
+		"title": app_title,
+		"route": app_home,
+		"has_permission": "timepro.utils.check_app_permission",
+		"sequence_id": 10,
+	}
+]
 
 # Apps
 # ------------------
@@ -156,6 +169,7 @@ scheduler_events = {
 	"daily": [
 		"timepro.tasks.purge_old_logs",
 		"timepro.tasks.mark_offline_devices",
+		"timepro.export.export_attendance",
 	],
 }
 
@@ -248,3 +262,13 @@ scheduler_events = {
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+# Website routes for the TimePro SPA (built from frontend/ into
+# timepro/public/frontend and served via timepro/www/timepro.html).
+# Scoped to /timepro/* only — the site root and other prefixes are untouched.
+website_route_rules = [
+	{"from_route": "/timepro/<path:app_path>", "to_route": "timepro"},
+]
+
+# Scoped PWA files: /timepro/manifest.json + /timepro/sw.js (SW scope = /timepro/)
+page_renderer = "timepro.pwa.PWARenderer"

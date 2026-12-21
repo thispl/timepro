@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* TimePro sky themes — same var names across all phases.
+   dawn 05-08 · day 08-17 · dusk 17-19 · night 19-05 */
+
+html[data-theme='night'] { /* Starry Night */
+	--night: 10 20 40; --night2: 18 38 75; --night3: 26 55 104;
+	--cobalt: 34 66 124; --swirl: 125 155 193; --mist: 168 189 216;
+	--gold: 242 182 48; --star: 255 214 107; --moon: 242 233 201;
+	--parchment: 247 243 230; --inknight: 22 35 61;
+	--blueslate: 92 103 125; --main: 232 236 244;
+}
+html[data-theme='dusk'] { /* Café Terrace embers */
+	--night: 43 25 52; --night2: 74 34 58; --night3: 122 52 66;
+	--cobalt: 110 60 84; --swirl: 199 148 150; --mist: 246 215 190;
+	--gold: 245 158 11; --star: 255 196 87; --moon: 255 236 210;
+	--parchment: 255 244 227; --inknight: 56 32 40;
+	--blueslate: 140 105 115; --main: 245 230 215;
+}
+html[data-theme='day'] { /* Wheatfield noon */
+	--night: 219 234 247; --night2: 27 74 128; --night3: 43 108 176;
+	--cobalt: 96 147 197; --swirl: 176 200 228; --mist: 224 238 250;
+	--gold: 209 143 20; --star: 255 203 71; --moon: 16 38 68;
+	--parchment: 255 255 255; --inknight: 16 38 68;
+	--blueslate: 96 116 140; --main: 20 44 78;
+}
+html[data-theme='dawn'] { /* The Sower — lilac morning */
+	--night: 226 218 232; --night2: 52 42 92; --night3: 96 76 138;
+	--cobalt: 134 112 168; --swirl: 199 180 219; --mist: 236 226 242;
+	--gold: 232 135 90; --star: 255 176 118; --moon: 40 30 70;
+	--parchment: 255 250 244; --inknight: 40 30 70;
+	--blueslate: 116 100 136; --main: 44 34 72;
+}
+
+/* snappy interactions by default */
+*, *::before, *::after {
+	transition-property: background-color, border-color, color;
+	transition-duration: 0.15s;
+}
+
+/* slow sky morph only while the theme is switching */
+html.theme-morph *, html.theme-morph *::before, html.theme-morph *::after {
+	transition-duration: 1s !important;
+	transition-timing-function: ease-in-out;
+}

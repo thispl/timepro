@@ -16,6 +16,7 @@ buffer and resend, so handlers stay light and enqueue heavy work.
 """
 
 import hashlib
+import hmac
 
 import frappe
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime
@@ -55,14 +56,16 @@ def _queue_time_sync(device):
 def _check_token(sn):
 	"""Optional shared secret: devices are pointed at .../cdata?SN=x&token=y."""
 	secret = _settings().get("shared_secret")
-	if secret and frappe.form_dict.get("token") != secret:
+	if secret and not hmac.compare_digest(
+		str(secret), str(frappe.form_dict.get("token") or "")
+	):
 		return _plain("ERROR: auth\r\n", status=403)
 	return None
 
 
 def _get_device(sn, create=True):
 	device = frappe.db.get_value(
-		"Biometric Device", {"serial_number": sn}, "name", cache=True
+		"Biometric Device", {"serial_number": sn}, "name"
 	)
 	if device:
 		return device
@@ -89,6 +92,13 @@ def _touch(sn, device_name=None, push_version=None):
 		values["push_version"] = push_version
 	frappe.db.set_value(
 		"Biometric Device", device_name or sn, values, update_modified=False
+	)
+	# mark_offline_devices flags devices silent >24h — a device that talks to
+	# us again is by definition back online (Disabled devices stay Disabled).
+	frappe.db.sql(
+		"UPDATE `tabBiometric Device` SET status='Active' "
+		"WHERE name=%s AND status='Offline'",
+		device_name or sn,
 	)
 
 
@@ -124,19 +134,27 @@ def cdata_get():
 			not push_ver and _dialect(device=device) == "3"
 		):
 			return _plain(_options_v3(sn))
-		return _plain(_options_v2(sn))
+		return _plain(_options_v2(sn, device))
 	return _plain("OK\r\n")
 
 
-def _options_v2(sn):
+def _options_v2(sn, device=None):
 	# v2 exchange — PushOptionsFlag=1 devices require the PushOptions/ServerVer
-	# lines or they re-handshake forever. Stamp=0 => device sends all pending
-	# records (log_key dedupes any repeats).
+	# lines or they re-handshake forever. We echo back the last ATTLOG stamp
+	# the device acknowledged so it resumes where it left off instead of
+	# re-uploading its entire log buffer on every reconnect.
+	# has_column guard: attlog_stamp is new — a deploy that reaches gunicorn
+	# before `bench migrate` must not 500 the device handshake.
+	stamp = (
+		frappe.db.get_value("Biometric Device", device, "attlog_stamp")
+		if device and frappe.db.has_column("Biometric Device", "attlog_stamp")
+		else None
+	) or 0
 	return (
 		f"GET OPTION FROM: {sn}\r\n"
-		"Stamp=0\r\n"
+		f"Stamp={stamp}\r\n"
 		"OpStamp=0\r\n"
-		"ATTLOGStamp=0\r\n"
+		f"ATTLOGStamp={stamp}\r\n"
 		"OPERLOGStamp=0\r\n"
 		"ATTPHOTOStamp=0\r\n"
 		"BIODATAStamp=0\r\n"
@@ -195,6 +213,9 @@ def getrequest():
 	if not device:
 		return _plain("ERROR: unknown device\r\n")
 	_touch(sn, device)
+	# GET writes roll back unless committed — last_seen/status restore would
+	# be lost whenever no command is pending (the common case).
+	frappe.db.commit()
 
 	cmd = frappe.db.get_value(
 		"Device Command",
@@ -204,6 +225,21 @@ def getrequest():
 		order_by="creation",
 	)
 	if not cmd:
+		# A command lost in transit stays "Sent" forever (the device never
+		# saw it, so it never ACKs). Re-offer stale Sent commands.
+		cmd = frappe.db.get_value(
+			"Device Command",
+			{
+				"device": device,
+				"status": "Sent",
+				"sent_at": ("<", add_to_date(now_datetime(), minutes=-5)),
+			},
+			["name", "command"],
+			as_dict=True,
+			order_by="creation",
+		)
+		if cmd:
+			return _plain(f"C:{cmd.name}:{cmd.command}\r\n")
 		return _plain("OK\r\n")
 	frappe.db.set_value(
 		"Device Command", cmd.name,
@@ -237,9 +273,21 @@ def cdata_post():
 			if table == "RTLOG"
 			else _store_attlog(device, sn, body)
 		)
+		# Remember the device's upload position so the next handshake echoes
+		# it back and the device only sends newer records (see _options_v2).
+		stamp = frappe.form_dict.get("Stamp")
+		if stamp and frappe.db.has_column("Biometric Device", "attlog_stamp"):
+			frappe.db.set_value(
+				"Biometric Device", device, "attlog_stamp", stamp, update_modified=False
+			)
 		frappe.db.commit()
 		if inserted:
-			frappe.enqueue("timepro.tasks.process_punch_logs", queue="short")
+			frappe.enqueue(
+				"timepro.tasks.process_punch_logs",
+				queue="short",
+				deduplicate=True,
+				job_id="timepro_process_punch_logs",
+			)
 		return _plain(f"OK: {inserted}\r\n")
 	if table == "OPERLOG":
 		_store_operlog(device, body)
@@ -272,8 +320,6 @@ def querydata():
 
 	tablename = frappe.form_dict.get("tablename", "")
 	body = frappe.request.get_data(as_text=True) or ""
-	with open("/tmp/iclock_querydata.log", "a") as f:
-		f.write(f"=== {device} {tablename} ===\n{body[:5000]}\n")
 	if tablename == "user":
 		count = _store_device_users(device, body)
 		total = cint(frappe.form_dict.get("count")) or count
@@ -301,8 +347,6 @@ def devicecmd():
 
 	# body: ID=<name>&Return=<code>&CMD=<command>
 	body = frappe.request.get_data(as_text=True) or ""
-	with open("/tmp/iclock_devicecmd.log", "a") as f:
-		f.write(f"=== {device} ===\n{body[:2000]}\n")
 	parts = dict(
 		p.split("=", 1) for p in body.replace("&", "\n").splitlines() if "=" in p
 	)
@@ -321,7 +365,7 @@ def devicecmd():
 			},
 			update_modified=False,
 		)
-		frappe.db.commit()
+	frappe.db.commit()
 	return _plain("OK\r\n")
 
 
@@ -367,6 +411,7 @@ def push():
 	if not device:
 		return _plain("ERROR: unknown device\r\n")
 	_touch(sn, device)
+	frappe.db.commit()
 	return _plain(
 		"\n".join(
 			[
@@ -392,6 +437,21 @@ def push():
 
 # ------------------------------------------------------------------ parsers
 
+def _insert_punch(fields):
+	"""Insert one ADMS Punch Log. A single malformed row (bad timestamp etc.)
+	must not 500 the whole upload — the device would resend the same poisoned
+	batch forever and newer punches would never arrive."""
+	try:
+		frappe.get_doc(fields).insert(ignore_permissions=True)
+	except Exception:
+		frappe.log_error(
+			f"bad punch row: {fields.get('pin')} {fields.get('punch_time')}",
+			"Timepro: punch row skipped",
+		)
+		return False
+	return True
+
+
 def _store_attlog(device, sn, body):
 	"""ATTLOG rows: PIN<TAB>YYYY-MM-DD HH:MM:SS<TAB>Status<TAB>Verify<TAB>Workcode[..]"""
 	inserted = 0
@@ -404,7 +464,7 @@ def _store_attlog(device, sn, body):
 		).hexdigest()
 		if frappe.db.exists("ADMS Punch Log", {"log_key": key}):
 			continue
-		frappe.get_doc(
+		inserted += _insert_punch(
 			{
 				"doctype": "ADMS Punch Log",
 				"device": device,
@@ -415,8 +475,7 @@ def _store_attlog(device, sn, body):
 				"work_code": cols[4].strip() if len(cols) > 4 else "",
 				"log_key": key,
 			}
-		).insert(ignore_permissions=True)
-		inserted += 1
+		)
 	return inserted
 
 
@@ -438,7 +497,7 @@ def _store_rtlog(device, sn, body):
 		key = hashlib.sha1(f"{sn}|rtlog|{index or pin + punch_time}".encode()).hexdigest()
 		if frappe.db.exists("ADMS Punch Log", {"log_key": key}):
 			continue
-		frappe.get_doc(
+		inserted += _insert_punch(
 			{
 				"doctype": "ADMS Punch Log",
 				"device": device,
@@ -449,8 +508,7 @@ def _store_rtlog(device, sn, body):
 				"work_code": kv.get("event", ""),
 				"log_key": key,
 			}
-		).insert(ignore_permissions=True)
-		inserted += 1
+		)
 		# Clock-drift watchdog: a realtime punch arriving >2min off server
 		# time means the device clock is wrong — queue a time sync.
 		try:
@@ -501,11 +559,20 @@ def _store_device_users(device, body):
 		pin = kv.get("pin") or kv.get("Pin")
 		if not pin:
 			continue
-		employee = frappe.db.get_value(
-			"Employee", {"biometric_pin": pin, "status": "Active"}, "name"
-		) or frappe.db.get_value(
+		# biometric_pin first — sites may keep the PIN in that custom field
+		# (this bench lacks the column; has_column guards that). Relieved
+		# employees are matched too so their trailing punches aren't orphaned.
+		employee = None
+		bio = frappe.db.has_column("Employee", "biometric_pin")
+		if bio:
+			employee = frappe.db.get_value(
+				"Employee", {"biometric_pin": pin, "status": "Active"}, "name"
+			)
+		employee = employee or frappe.db.get_value(
 			"Employee", {"attendance_device_id": pin, "status": "Active"}, "name"
-		)
+		) or (
+			frappe.db.get_value("Employee", {"biometric_pin": pin}, "name") if bio else None
+		) or frappe.db.get_value("Employee", {"attendance_device_id": pin}, "name")
 		fields = {
 			"doctype": "Device User",
 			"device": device,

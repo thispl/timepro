@@ -1,0 +1,73 @@
+/* TimePro sky themes for website pages (login etc.) — same vars as the SPA */
+html[data-theme='night'] {
+	--night: 10 20 40; --night2: 18 38 75; --night3: 26 55 104;
+	--cobalt: 34 66 124; --swirl: 125 155 193; --mist: 168 189 216;
+	--gold: 242 182 48; --star: 255 214 107; --moon: 242 233 201;
+	--parchment: 247 243 230; --inknight: 22 35 61;
+	--blueslate: 92 103 125; --main: 232 236 244;
+}
+html[data-theme='dusk'] {
+	--night: 43 25 52; --night2: 74 34 58; --night3: 122 52 66;
+	--cobalt: 110 60 84; --swirl: 199 148 150; --mist: 246 215 190;
+	--gold: 245 158 11; --star: 255 196 87; --moon: 255 236 210;
+	--parchment: 255 244 227; --inknight: 56 32 40;
+	--blueslate: 140 105 115; --main: 245 230 215;
+}
+html[data-theme='day'] {
+	--night: 219 234 247; --night2: 27 74 128; --night3: 43 108 176;
+	--cobalt: 96 147 197; --swirl: 176 200 228; --mist: 224 238 250;
+	--gold: 209 143 20; --star: 255 203 71; --moon: 16 38 68;
+	--parchment: 255 255 255; --inknight: 16 38 68;
+	--blueslate: 96 116 140; --main: 20 44 78;
+}
+html[data-theme='dawn'] {
+	--night: 226 218 232; --night2: 52 42 92; --night3: 96 76 138;
+	--cobalt: 134 112 168; --swirl: 199 180 219; --mist: 236 226 242;
+	--gold: 232 135 90; --star: 255 176 118; --moon: 40 30 70;
+	--parchment: 255 250 244; --inknight: 40 30 70;
+	--blueslate: 116 100 136; --main: 44 34 72;
+}
+
+html[data-theme] body {
+	background: rgb(var(--night)) !important;
+	transition: background-color .15s, color .15s, border-color .15s;
+}
+html[data-theme] .navbar, html[data-theme] .web-footer {
+	background: rgb(var(--night2)) !important;
+	border-color: rgb(var(--cobalt)) !important;
+}
+html[data-theme] .page-card {
+	background: rgb(var(--parchment)) !important;
+	border: 1px solid rgb(var(--cobalt) / .5) !important;
+	box-shadow: 0 8px 30px rgb(var(--night3) / .45) !important;
+	transition: background-color .15s, border-color .15s;
+}
+html[data-theme] body[data-path='login'] .text-ink-gray-9,
+html[data-theme] body[data-path='login'] .text-3xl-bold { color: rgb(var(--inknight)) !important; }
+html[data-theme] body[data-path='login'] .text-ink-gray-6,
+html[data-theme] body[data-path='login'] .text-ink-gray-5,
+html[data-theme] body[data-path='login'] .page-card-subtitle { color: rgb(var(--blueslate)) !important; }
+html[data-theme] body[data-path='login'] .form-control {
+	background: rgb(var(--parchment)) !important;
+	border-color: rgb(var(--cobalt) / .6) !important;
+	color: rgb(var(--inknight)) !important;
+}
+html[data-theme] body[data-path='login'] .form-control:focus {
+	border-color: rgb(var(--gold)) !important;
+	box-shadow: 0 0 0 2px rgb(var(--gold) / .3) !important;
+}
+html[data-theme] body[data-path='login'] .es-button[data-variant='solid'],
+html[data-theme] body[data-path='login'] .btn-primary {
+	background: rgb(var(--night2)) !important;
+	border-color: rgb(var(--gold) / .5) !important;
+	color: rgb(var(--moon)) !important;
+}
+html[data-theme] body[data-path='login'] .es-button[data-variant='solid']:hover {
+	background: rgb(var(--night3)) !important;
+}
+html[data-theme] body[data-path='login'] a { color: rgb(var(--gold)) !important; }
+
+html.theme-morph, html.theme-morph * {
+	transition-duration: 1s !important;
+	transition-timing-function: ease-in-out;
+}

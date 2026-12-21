@@ -10,7 +10,13 @@
   "shared_secret",
   "column_break_1",
   "create_employee_checkins",
-  "log_retention_days"
+  "log_retention_days",
+  "section_break_export",
+  "export_enabled",
+  "export_url",
+  "export_token",
+  "export_site_name",
+  "export_last_sync"
  ],
  "fields": [
   {
@@ -48,12 +54,51 @@
    "fieldname": "log_retention_days",
    "fieldtype": "Int",
    "label": "Log Retention Days"
+  },
+  {
+   "fieldname": "section_break_export",
+   "fieldtype": "Section Break",
+   "label": "Payroll Export"
+  },
+  {
+   "default": "0",
+   "description": "Push finalized Attendance records to the internal payroll server",
+   "fieldname": "export_enabled",
+   "fieldtype": "Check",
+   "label": "Enable Export"
+  },
+  {
+   "depends_on": "export_enabled",
+   "description": "Endpoint that accepts the attendance JSON payload, e.g. https://payroll.internal/api/method/attendance.receive",
+   "fieldname": "export_url",
+   "fieldtype": "Data",
+   "label": "Export URL"
+  },
+  {
+   "depends_on": "export_enabled",
+   "description": "Frappe-style 'api_key:api_secret' or a bearer token",
+   "fieldname": "export_token",
+   "fieldtype": "Password",
+   "label": "Export Token"
+  },
+  {
+   "depends_on": "export_enabled",
+   "description": "If the payroll frappe site name differs from the URL host (multi-tenant), set it here — sent as X-Frappe-Site-Name",
+   "fieldname": "export_site_name",
+   "fieldtype": "Data",
+   "label": "Target Site Name"
+  },
+  {
+   "fieldname": "export_last_sync",
+   "fieldtype": "Datetime",
+   "label": "Last Export",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 00:00:00.000000",
+ "modified": "2026-12-21 11:00:00.000000",
  "modified_by": "Administrator",
  "module": "Timepro",
  "name": "Timepro Settings",
